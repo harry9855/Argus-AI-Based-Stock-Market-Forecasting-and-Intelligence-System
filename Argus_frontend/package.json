@@ -1,0 +1,36 @@
+{
+  "name": "argus-ai-financial-platform",
+  "version": "2.0.0",
+  "description": "ARGUS — AI-Powered Stock Market Prediction & Wealth Intelligence Platform",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "type-check": "next typegen && tsc --noEmit --incremental false"
+  },
+  "dependencies": {
+    "autoprefixer": "^10.4.17",
+    "clsx": "^2.1.0",
+    "date-fns": "^3.3.1",
+    "framer-motion": "^11.0.6",
+    "jsonwebtoken": "^9.0.3",
+    "lucide-react": "^0.356.0",
+    "next": "^15.5.18",
+    "postcss": "^8.4.35",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "recharts": "^2.12.2",
+    "tailwind-merge": "^2.2.1",
+    "tailwindcss": "^3.4.1",
+    "typescript": "^5.4.2",
+    "zustand": "^4.5.2"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.25",
+    "@types/react": "^18.2.64",
+    "@types/react-dom": "^18.2.21",
+    "eslint": "^9.0.0",
+    "eslint-config-next": "^15.5.18"
+  }
+}

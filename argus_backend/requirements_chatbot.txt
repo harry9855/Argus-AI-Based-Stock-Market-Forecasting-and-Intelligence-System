@@ -1,0 +1,12 @@
+# ARGUS Chatbot V2 optional local AI/RAG stack
+#
+# Install only when you want ChromaDB RAG + local FinBERT sentiment:
+#   pip install -r requirements_chatbot.txt
+#
+# Ollama itself is installed outside Python. Pull models with:
+#   ollama pull qwen2.5:3b
+#   ollama pull nomic-embed-text
+
+chromadb>=0.5.0
+transformers>=4.42.0
+torch>=2.2.0
