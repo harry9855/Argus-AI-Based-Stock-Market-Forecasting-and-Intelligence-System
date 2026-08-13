@@ -1,0 +1,10 @@
+# Root-level ignore — keeps build context small for both images.
+venv/
+**/venv/
+**/node_modules/
+**/__pycache__/
+**/.next/
+*.db
+.env
+docs/
+.git/

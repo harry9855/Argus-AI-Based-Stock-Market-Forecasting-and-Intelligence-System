@@ -1,0 +1,116 @@
+# ARGUS full stack.
+#
+#   docker compose up --build
+#
+# Frontend  http://localhost:3000
+# API       http://localhost:8000/docs
+#
+# Ollama is deliberately NOT containerised. It is a multi-gigabyte model server,
+# and on a student machine it belongs on the host where it can use the GPU and
+# survive container restarts. The backend reaches it through
+# host.docker.internal.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: argus-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-argus}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-argus}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      # Bound to loopback so the database is not exposed on the network.
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-argus} -d ${POSTGRES_DB:-argus}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [argus]
+
+  redis:
+    image: redis:7-alpine
+    container_name: argus-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks: [argus]
+
+  backend:
+    build:
+      context: ./argus_backend
+      dockerfile: Dockerfile
+    container_name: argus-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-argus}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-argus}
+      REDIS_URL: redis://redis:6379
+      USE_REDIS: "true"
+
+      # Auth must be on for anything reachable beyond localhost. The backend
+      # refuses to start if JWT_SECRET_KEY is still a placeholder.
+      AUTH_ENABLED: ${AUTH_ENABLED:-true}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?JWT_SECRET_KEY must be set in .env}
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}
+
+      # Behind compose the backend sits behind no proxy, so forwarded headers
+      # are forgeable and are not trusted.
+      TRUST_PROXY_HEADERS: "false"
+      RATE_LIMIT_ENABLED: "true"
+
+      CORS_ORIGINS: '["http://localhost:3000","http://127.0.0.1:3000"]'
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+
+      USE_SENTIMENT_FEATURES: ${USE_SENTIMENT_FEATURES:-false}
+      AUTO_RETRAIN_ENABLED: ${AUTO_RETRAIN_ENABLED:-false}
+    volumes:
+      # Trained artifacts and the vector store must outlive the container.
+      - model_artifacts:/app/model_artifacts
+      - chroma_data:/app/chroma_db
+    ports:
+      - "8000:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks: [argus]
+
+  frontend:
+    build:
+      context: ./argus_v2
+      dockerfile: Dockerfile
+      args:
+        # Inlined at build time by Next.js, so it cannot be changed by an env
+        # var at runtime. Rebuild the image to point at a different API.
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+    container_name: argus-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3000:3000"
+    networks: [argus]
+
+volumes:
+  postgres_data:
+  redis_data:
+  model_artifacts:
+  chroma_data:
+
+networks:
+  argus:
+    driver: bridge

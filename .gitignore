@@ -1,0 +1,24 @@
+# Secrets — never commit
+.env
+**/.env
+!.env.example
+!**/.env.example
+
+# Python
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.db
+
+# Node
+node_modules/
+.next/
+tsconfig.tsbuildinfo
+
+# ARGUS runtime artifacts
+argus_backend/model_artifacts/
+argus_backend/chroma_db/
+*.log
+leak.csv
+backtest_results.csv
